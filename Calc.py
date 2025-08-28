@@ -1,24 +1,14 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from pydantic import BaseModel
 from fastapi import HTTPException
+import models, schemas, crud, database
+from sqlalchemy.orm import Session
 
 app = FastAPI()
 
-# definisi body request (pakai Pydantic)
-class CalcRequest(BaseModel):
-    x: float
-    y: float
-    operation: str
-    
-class CalcResponse(BaseModel):
-    x: float
-    y: float
-    operation: str
-    result: float
-
 # endpoint kalkulator
-@app.post("/calc", response_model=CalcResponse)
-def calculate(data: CalcRequest):
+@app.post("/calc", response_model=schemas.CalculateResponse)
+def calculate(data: schemas.CalculateRequest, db: Session = Depends(database.get_db)):
     operations = {
         "+": lambda x, y: x + y,
         "-": lambda x, y: x - y,
@@ -33,9 +23,19 @@ def calculate(data: CalcRequest):
     if result is None:
         raise HTTPException(status_code=400, detail="Division by zero is not allowed")
 
-    return CalcResponse(
-        x=data.x,
-        y=data.y,
-        operation=data.operation,
-        result=result
-        )
+    # panggil sesuai definisi crud
+    return crud.create_calculation(db, data, result)
+
+
+@app.get("/history", response_model=list[schemas.CalculateResponse])
+def get_history(db: Session = Depends(database.get_db)):
+    return crud.get_history(db)
+
+@app.delete("/history/{calc_id}", response_model=schemas.CalculateResponse)
+def delete_calculation(calc_id: int, db: Session = Depends(database.get_db)):
+    calc = crud.delete_calculation(db, calc_id)
+    if not calc:
+        raise HTTPException(status_code=404, detail="Calculation not found")
+    return calc
+    
+    
