@@ -3,7 +3,7 @@ from pydantic import BaseModel
 class CalculateRequest(BaseModel):
     x : float
     y : float
-    operation : str  # e.g., 'add', 'subtract', 'multiply', 'divide'
+    operation : str  
     
 class CalculateResponse(BaseModel):
     id: int
